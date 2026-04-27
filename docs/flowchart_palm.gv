@@ -1,0 +1,56 @@
+// Конечный автомат жестового управления LAB1 (ГОСТ 19.701-90)
+// Сверху — события прерываний (внешний источник),
+// Снизу — реакция в цикле main через PalmActions()
+
+digraph LAB1_palm_fsm {
+    rankdir=TB;
+    node [fontname="Arial", fontsize=11];
+    edge [fontname="Arial", fontsize=10];
+    graph [splines=polyline, nodesep=0.4, ranksep=0.35, fontname="Arial"];
+
+    subgraph cluster_isr {
+        label="Прерывания от датчика proximity1 (ладонь)";
+        style=dashed;
+        color="#808080";
+        fontname="Arial";
+        fontsize=10;
+
+        fall_isr [shape=parallelogram, label="proximity1.fall()\l— ладонь появилась\l"];
+        rise_isr [shape=parallelogram, label="proximity1.rise()\l— ладонь убрана\l"];
+        to_debounce_fall [shape=box, label="prox1_event ← 1\lTimeout 30 мс →\lprox1_enabled_isr\l"];
+        to_debounce_rise [shape=box, label="prox1_event ← 4\lTimeout 30 мс →\lprox1_enabled_isr\l"];
+
+        fall_isr -> to_debounce_fall;
+        rise_isr -> to_debounce_rise;
+    }
+
+    // Обработчик окончания дребезга (через Timeout)
+    enabled_isr [shape=parallelogram, label="prox1_enabled_isr()\l— конец антидребезга\l"];
+    check_state [shape=diamond, label="prox1_event = ?"];
+    set_state_2  [shape=box, label="прочитать пин:\lproximity1 = 0 ?\l→ prox1_event ← 2,\lprox1 ← 0\l"];
+    set_state_0  [shape=box, label="прочитать пин:\lproximity1 = 1 ?\l→ prox1_event ← 0,\lprox1 ← 1\l"];
+
+    enabled_isr -> check_state;
+    check_state -> set_state_2 [label=" 1 "];
+    check_state -> set_state_0 [label=" 4 "];
+
+    // Реакция в main
+    subgraph cluster_main {
+        label="В цикле main(): PalmActions()";
+        style=dashed;
+        color="#4080C0";
+        fontname="Arial";
+        fontsize=10;
+
+        check_event [shape=diamond, label="prox1_event = 2 ?", style=filled, fillcolor="#FFF8E0"];
+        lock        [shape=box, label="prox1_event ← 3\l(блокировка повторной сработки)\l"];
+        toggle      [shape=box, label="relay1 ← НЕ relay1\lrelay2 ← НЕ relay2\laction_event ← 1\l"];
+
+        check_event -> lock [label=" да "];
+        lock -> toggle;
+    }
+
+    to_debounce_fall -> enabled_isr [style=dotted, label=" через 30 мс ", constraint=false];
+    to_debounce_rise -> enabled_isr [style=dotted, constraint=false];
+    set_state_2 -> check_event [style=dashed, label=" условие ", constraint=false];
+}

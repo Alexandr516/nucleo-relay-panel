@@ -1,0 +1,75 @@
+// Упрощённая обзорная блок-схема прошивки LAB1 (пульт управления нагрузками).
+// Без названий функций и пинов - только логика "что делает программа"
+// в каждый момент времени.
+digraph LAB1_simple {
+    rankdir = TB
+    bgcolor = white
+    nodesep = 0.40
+    ranksep = 0.50
+    node [fontname="Arial", fontsize=14, color=black, penwidth=1.4, margin="0.20,0.12"]
+    edge [fontname="Arial", fontsize=12, color=black, penwidth=1.2, arrowsize=0.9]
+
+    // === ТЕРМИНАТОРЫ ===
+    start  [shape=oval, label="Включение питания",
+            width=2.6, height=0.7,
+            style=filled, fillcolor="#e8f0ff"]
+    finish [shape=oval, label="Выключение / Сброс",
+            width=2.6, height=0.7,
+            style=filled, fillcolor="#ffe8e8"]
+
+    // === ПОДГОТОВКА ===
+    init [shape=box, label="Подготовка стенда:\nнастройка кнопки, реле,\nдисплея, датчиков жестов\nи UART"]
+    ready [shape=box, label="Стенд готов к работе:\nна индикаторе - заставка,\nвсе реле выключены",
+           style=filled, fillcolor="#f0f8e8"]
+
+    // === ОСНОВНОЙ ЦИКЛ ===
+    loop  [shape=hexagon, label="Главный цикл",
+           width=2.4, height=0.7,
+           style=filled, fillcolor="#fff4e0"]
+
+    // 1. Кнопка
+    btn_q   [shape=diamond, label="За последнюю секунду\nбыли нажатия кнопки?",
+             width=2.6, height=1.2]
+    btn_act [shape=box, label="Подсчитать клики:\n1..4 - переключить\nсоответствующее реле,\n5 - выключить все"]
+
+    // 2. Анимации
+    anim    [shape=box, label="Обновить анимации:\n«змейка» на дисплее,\n«бегущий огонь» на реле"]
+    ind     [shape=box, label="Обновить индикацию:\nпоказать на дисплее\nномер реле и его состояние"]
+
+    // 3. Жесты
+    palm_q  [shape=diamond, label="Поднесена ладонь\nк датчику?",
+             width=2.6, height=1.2]
+    palm_act[shape=box, label="Переключить пару реле:\nладонь слева - реле 1+2,\nладонь справа - реле 3+4"]
+
+    // 4. Команды от ПК
+    pc_q    [shape=diamond, label="Получена команда\nот компьютера?",
+             width=2.6, height=1.2]
+    pc_act  [shape=parallelogram, label="Разобрать и выполнить:\nуправление реле,\nвкл/выкл анимаций,\nответить статусом"]
+
+    // === СВЯЗИ ===
+    start    -> init
+    init     -> ready
+    ready    -> loop
+    loop     -> btn_q
+    btn_q    -> btn_act [label="да"]
+    btn_q    -> anim    [label="нет"]
+    btn_act  -> anim
+    anim     -> ind
+    ind      -> palm_q
+    palm_q   -> palm_act[label="да"]
+    palm_q   -> pc_q    [label="нет"]
+    palm_act -> pc_q
+    pc_q     -> pc_act  [label="да"]
+
+    // Возврат в начало цикла - и от pc_q "нет", и от pc_act
+    pc_q   -> loop [label="нет\n(следующая\nитерация)",
+                    constraint=false, style=bold,
+                    headport=e, tailport=e]
+    pc_act -> loop [constraint=false, style=bold,
+                    headport=e, tailport=e,
+                    label="следующая\nитерация"]
+
+    // Терминатор «Выключение»
+    pc_act -> finish [style=dashed, fontsize=11,
+                      label="внешнее событие"]
+}

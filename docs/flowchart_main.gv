@@ -1,0 +1,47 @@
+// Блок-схема алгоритма главного цикла LAB1 (ГОСТ 19.701-90)
+// Процесс — прямоугольник; Решение — ромб; Терминатор — овал;
+// Ввод-вывод — параллелограмм; Подпрограмма — box с двойной рамкой (style=filled + peripheries=2)
+
+digraph LAB1_main {
+    rankdir=TB;
+    node [fontname="Arial", fontsize=11];
+    edge [fontname="Arial", fontsize=10];
+    graph [splines=polyline, nodesep=0.4, ranksep=0.35, fontname="Arial"];
+
+    // ====== Терминаторы (ГОСТ п.3.1 — овал) ======
+    start  [shape=oval, label="НАЧАЛО", style=filled, fillcolor="#E8F4FF"];
+
+    // ====== Процессы (ГОСТ п.3.2 — прямоугольник) ======
+    ini    [shape=box, label="Инициализация Ini():\lGPIO, SPI, UART, Ticker,\lInterruptIn, Timeout\l"];
+
+    // ====== Цикл (безусловный — стрелка назад) ======
+    loop_begin [shape=point, width=0.01, label=""];
+
+    // ====== Предопределённые процессы (ГОСТ п.3.10 — двойные вертикальные линии) ======
+    clicks  [shape=box, peripheries=2, label="HowManyClicks()\l— обработка событий кнопки"];
+    snake   [shape=box, peripheries=2, label="RunningSnake()\l— анимация на дисплее"];
+    fire    [shape=box, peripheries=2, label="RunningFire()\l— бегущий огонь на реле"];
+    ind     [shape=box, peripheries=2, label="indication()\l— вывод состояния реле"];
+    palm    [shape=box, peripheries=2, label="PalmActions()\l— обработка жестов"];
+
+    // ====== Решение (ГОСТ п.3.5 — ромб) ======
+    rx_check [shape=diamond, label="Rx_event\n= 1 ?", style=filled, fillcolor="#FFF8E0"];
+
+    // ====== Процесс обработки кадра UART ======
+    rx_proc [shape=box, label="Закрыть кадр '\\0',\llen ← in; in ← 0;\lPcDataProcessing();\lRx_event ← 0\l"];
+
+    // Поток управления
+    start -> ini -> loop_begin;
+    loop_begin -> clicks [label=""];
+    clicks  -> snake;
+    snake   -> fire;
+    fire    -> ind;
+    ind     -> palm;
+    palm    -> rx_check;
+    rx_check -> rx_proc [label=" да "];
+    rx_proc  -> loop_return [arrowhead=none];
+    rx_check -> loop_return [label=" нет ", arrowhead=none];
+
+    loop_return [shape=point, width=0.01, label=""];
+    loop_return -> loop_begin [label="  повтор  ", constraint=false, tailport=e, headport=e];
+}
